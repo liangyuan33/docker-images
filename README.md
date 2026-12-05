@@ -6,6 +6,6 @@
 
 | 镜像 | 说明 |
 | --- | --- |
-| [`ghcr.io/liangyuan33/caddy-webdav:latest`](https://github.com/liangyuan33/docker-images/pkgs/container/caddy-webdav) | 集成 WebDAV 和 Cloudflare DNS 插件的 Caddy 镜像 |
+| [`ghcr.io/liangyuan33/caddy:latest`](https://github.com/liangyuan33/docker-images/pkgs/container/caddy) | 集成 WebDAV 和 Cloudflare DNS 插件的 Caddy 镜像 |
 
 首次推送后，在仓库的 **Packages** 页面打开对应包，进入 **Package settings**，在 **Danger Zone** 中将访问权限设为 **Public**。

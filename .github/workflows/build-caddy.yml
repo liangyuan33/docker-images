@@ -1,12 +1,12 @@
-name: Build caddy-webdav
+name: Build caddy
 
 on:
   push:
     branches:
       - main
     paths:
-      - "caddy-webdav/**"
-      - ".github/workflows/build-caddy-webdav.yml"
+      - "caddy/**"
+      - ".github/workflows/build-caddy.yml"
   schedule:
     - cron: "0 0 * * 1"
   workflow_dispatch:
@@ -38,7 +38,7 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: ./caddy-webdav
+          context: ./caddy
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/caddy-webdav:latest
+          tags: ghcr.io/${{ github.repository_owner }}/caddy:latest
