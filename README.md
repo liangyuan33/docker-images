@@ -15,5 +15,3 @@
 
 - `DOCKERHUB_USERNAME`：Docker Hub 用户名
 - `DOCKERHUB_TOKEN`：Docker Hub Access Token
-
-`DOCKERHUB_USERNAME` 请设置为 `liangyuan3`。
