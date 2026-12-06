@@ -1,0 +1,100 @@
+name: Build Vaultwarden Alpine PostgreSQL S3
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "vaultwarden/**"
+      - ".github/workflows/build-vaultwarden-pg-s3.yml"
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Official Vaultwarden release version (optional; blank uses latest)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve Vaultwarden release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$REQUESTED_VERSION" ]; then
+            version="${REQUESTED_VERSION#v}"
+            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Version must be an official stable version such as 1.35.7 or v1.35.7." >&2
+              exit 1
+            fi
+
+            if release_tag="$(gh api "repos/dani-garcia/vaultwarden/releases/tags/$version" --jq .tag_name 2>/dev/null)"; then
+              :
+            elif release_tag="$(gh api "repos/dani-garcia/vaultwarden/releases/tags/v$version" --jq .tag_name 2>/dev/null)"; then
+              :
+            else
+              echo "No official Vaultwarden release found for $REQUESTED_VERSION." >&2
+              exit 1
+            fi
+          else
+            release_tag="$(gh api repos/dani-garcia/vaultwarden/releases/latest --jq .tag_name)"
+            version="${release_tag#v}"
+            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Latest upstream release tag is not a stable version: $release_tag" >&2
+              exit 1
+            fi
+          fi
+
+          echo "source_tag=$release_tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout Vaultwarden release
+        uses: actions/checkout@v4
+        with:
+          repository: dani-garcia/vaultwarden
+          ref: ${{ steps.release.outputs.source_tag }}
+          path: vaultwarden-src
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ./vaultwarden-src
+          file: ./vaultwarden-src/docker/Dockerfile.alpine
+          platforms: linux/amd64,linux/arm64
+          build-args: |
+            DB=postgresql,s3,enable_mimalloc
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/vaultwarden-pg-s3:${{ steps.release.outputs.version }}
+            liangyuan3/vaultwarden-pg-s3:${{ steps.release.outputs.version }}
